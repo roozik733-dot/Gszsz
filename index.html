@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Вторник</title>
+<title>Расписание уроков</title>
 <style>
   body {
     margin: 0;
@@ -22,15 +22,38 @@
     padding: 18px;
   }
   .header {
-    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .day-title {
+    font-size: 14px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
     color: #89b4fa;
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
   }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    background: #313244;
+    color: #cdd6f4;
+    border: none;
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn:active { background: #45475a; }
   .lesson {
     display: flex;
     align-items: center;
@@ -51,18 +74,66 @@
     font-size: 12px;
     font-weight: 700;
     margin-right: 12px;
+    flex-shrink: 0;
   }
 </style>
 </head>
 <body>
   <div class="widget">
-    <div class="header"><span>Вторник</span><span>6 уроков</span></div>
-    <div class="lesson"><span class="num">1</span>Русский язык</div>
-    <div class="lesson"><span class="num">2</span>Литература</div>
-    <div class="lesson"><span class="num">3</span>Английский язык</div>
-    <div class="lesson"><span class="num">4</span>Математика</div>
-    <div class="lesson"><span class="num">5</span>Математика</div>
-    <div class="lesson"><span class="num">6</span>История</div>
+    <div class="header">
+      <span class="day-title" id="dayName">Понедельник</span>
+      <div class="controls">
+        <button class="btn" onclick="changeDay(-1)">‹</button>
+        <button class="btn" onclick="changeDay(1)">›</button>
+      </div>
+    </div>
+    <div id="lessonsList"></div>
   </div>
+
+<script>
+  const schedule = [
+    {
+      day: "Понедельник",
+      lessons: ["Математика", "География", "Физкультура", "История", "Русский язык", "Русский язык"]
+    },
+    {
+      day: "Вторник",
+      lessons: ["Русский язык", "Литература", "Английский язык", "Математика", "Математика", "История"]
+    },
+    {
+      day: "Среда",
+      lessons: ["Английский язык", "Математика", "Русский язык", "Литература", "Музыка", "Физкультура"]
+    },
+    {
+      day: "Четверг",
+      lessons: ["ИЗО", "Биология", "История", "Математика", "Русский язык", "Литература"]
+    },
+    {
+      day: "Пятница",
+      lessons: ["Русский язык", "Математика", "Физкультура", "Английский язык", "Труд", "Труд"]
+    }
+  ];
+
+  // Определяем текущий день (0 = Вс, 1 = Пн ... 6 = Сб)
+  const jsDay = new Date().getDay();
+  // Если Пн-Пт (1-5) — берем текущий день, если Сб или Вс — показываем Понедельник (индекс 0)
+  let currentIndex = (jsDay >= 1 && jsDay <= 5) ? jsDay - 1 : 0;
+
+  function render() {
+    const data = schedule[currentIndex];
+    document.getElementById("dayName").textContent = data.day;
+    const list = document.getElementById("lessonsList");
+    list.innerHTML = data.lessons.map((subj, i) => 
+      `<div class="lesson"><span class="num">${i + 1}</span>${subj}</div>`
+    ).join("");
+  }
+
+  function changeDay(step) {
+    currentIndex = (currentIndex + step + schedule.length) % schedule.length;
+    render();
+  }
+
+  render();
+</script>
 </body>
 </html>
