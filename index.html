@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вторник</title>
+<style>
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #11111b;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .widget {
+    width: 100%;
+    max-width: 340px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 20px;
+    padding: 18px;
+  }
+  .header {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #89b4fa;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .lesson {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 16px;
+  }
+  .lesson:last-child { border-bottom: none; }
+  .num {
+    width: 24px;
+    height: 24px;
+    background: #313244;
+    color: #89b4fa;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="widget">
+    <div class="header"><span>Вторник</span><span>6 уроков</span></div>
+    <div class="lesson"><span class="num">1</span>Русский язык</div>
+    <div class="lesson"><span class="num">2</span>Литература</div>
+    <div class="lesson"><span class="num">3</span>Английский язык</div>
+    <div class="lesson"><span class="num">4</span>Математика</div>
+    <div class="lesson"><span class="num">5</span>Математика</div>
+    <div class="lesson"><span class="num">6</span>История</div>
+  </div>
+</body>
+</html>
