@@ -54,14 +54,63 @@
     justify-content: center;
   }
   .btn:active { background: #45475a; }
+  .timers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #181825;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .timer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .timer-row + .timer-row {
+    padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .timer-label {
+    font-size: 12px;
+    color: #a6adc8;
+  }
+  .timer-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #a6e3a1;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-value.break {
+    color: #f9e2af;
+  }
+  .timer-value.muted {
+    color: #7f849c;
+    font-weight: 500;
+    font-size: 13px;
+  }
   .lesson {
     display: flex;
     align-items: center;
-    padding: 8px 0;
+    justify-content: space-between;
+    padding: 8px 10px;
+    margin: 0 -10px;
+    border-radius: 10px;
     border-bottom: 1px solid rgba(255,255,255,0.08);
-    font-size: 16px;
+    font-size: 15px;
+    transition: background 0.2s ease;
   }
   .lesson:last-child { border-bottom: none; }
+  .lesson.active {
+    background: rgba(137, 180, 250, 0.16);
+    border-bottom-color: transparent;
+  }
+  .lesson-left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
   .num {
     width: 24px;
     height: 24px;
@@ -73,8 +122,32 @@
     justify-content: center;
     font-size: 12px;
     font-weight: 700;
-    margin-right: 12px;
+    margin-right: 10px;
     flex-shrink: 0;
+  }
+  .lesson.active .num {
+    background: #89b4fa;
+    color: #11111b;
+  }
+  .subject {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lesson.active .subject {
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .time {
+    font-size: 12px;
+    color: #a6adc8;
+    margin-left: 8px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .lesson.active .time {
+    color: #89b4fa;
+    font-weight: 600;
   }
 </style>
 </head>
@@ -87,53 +160,200 @@
         <button class="btn" onclick="changeDay(1)">›</button>
       </div>
     </div>
+    <div class="timers">
+      <div class="timer-row" id="periodRow">
+        <span class="timer-label" id="periodLabel">Текущий этап</span>
+        <span class="timer-value" id="periodValue">--:--</span>
+      </div>
+      <div class="timer-row">
+        <span class="timer-label" id="totalLabel">До конца уроков</span>
+        <span class="timer-value" id="totalValue">--:--:--</span>
+      </div>
+    </div>
     <div id="lessonsList"></div>
   </div>
 
 <script>
+  const bellSchedule = [
+    { start: '13:30', end: '14:10' },
+    { start: '14:20', end: '15:00' },
+    { start: '15:30', end: '16:10' },
+    { start: '16:20', end: '17:00' },
+    { start: '17:10', end: '17:50' },
+    { start: '18:00', end: '18:40' }
+  ];
+
   const schedule = [
     {
-      day: "Понедельник",
-      lessons: ["Математика", "География", "Физкультура", "История", "Русский язык", "Русский язык"]
+      day: 'Понедельник',
+      lessons: ['Математика', 'География', 'Физкультура', 'История', 'Русский язык', 'Русский язык']
     },
     {
-      day: "Вторник",
-      lessons: ["Русский язык", "Литература", "Английский язык", "Математика", "Математика", "История"]
+      day: 'Вторник',
+      lessons: ['Русский язык', 'Литература', 'Английский язык', 'Математика', 'Математика', 'История']
     },
     {
-      day: "Среда",
-      lessons: ["Английский язык", "Математика", "Русский язык", "Литература", "Музыка", "Физкультура"]
+      day: 'Среда',
+      lessons: ['Английский язык', 'Математика', 'Русский язык', 'Литература', 'Музыка', 'Физкультура']
     },
     {
-      day: "Четверг",
-      lessons: ["ИЗО", "Биология", "История", "Математика", "Русский язык", "Литература"]
+      day: 'Четверг',
+      lessons: ['ИЗО', 'Биология', 'История', 'Математика', 'Русский язык', 'Литература']
     },
     {
-      day: "Пятница",
-      lessons: ["Русский язык", "Математика", "Физкультура", "Английский язык", "Труд", "Труд"]
+      day: 'Пятница',
+      lessons: ['Русский язык', 'Математика', 'Физкультура', 'Английский язык', 'Труд', 'Труд']
+    },
+    {
+      day: 'Суббота',
+      lessons: ['Выходной']
     }
   ];
 
-  // Определяем текущий день (0 = Вс, 1 = Пн ... 6 = Сб)
   const jsDay = new Date().getDay();
-  // Если Пн-Пт (1-5) — берем текущий день, если Сб или Вс — показываем Понедельник (индекс 0)
-  let currentIndex = (jsDay >= 1 && jsDay <= 5) ? jsDay - 1 : 0;
+  let currentDayIndex = jsDay >= 1 && jsDay <= 6 ? jsDay - 1 : 0;
+  let lastActiveLesson = -1;
 
-  function render() {
-    const data = schedule[currentIndex];
-    document.getElementById("dayName").textContent = data.day;
-    const list = document.getElementById("lessonsList");
-    list.innerHTML = data.lessons.map((subj, i) => 
-      `<div class="lesson"><span class="num">${i + 1}</span>${subj}</div>`
-    ).join("");
+  function toSeconds(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 3600 + m * 60;
   }
 
-  function changeDay(step) {
-    currentIndex = (currentIndex + step + schedule.length) % schedule.length;
-    render();
+  function formatDuration(totalSec) {
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
 
-  render();
-</script>
-</body>
-</html>
+  function getActiveLessonIndex(dayIndex) {
+    const now = new Date();
+    const todayIndex = now.getDay() - 1;
+    if (dayIndex !== todayIndex) return -1;
+
+    const current = schedule[dayIndex];
+    if (!current || current.lessons === 'Выходной') return -1;
+
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    for (let i = 0; i < current.lessons.length; i++) {
+      const slot = bellSchedule[i];
+      if (slot && nowSec >= toSeconds(slot.start) && nowSec < toSeconds(slot.end)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function updateTimers() {
+    const now = new Date();
+    const todayIndex = now.getDay() - 1;
+    const current = schedule[currentDayIndex];
+
+    const periodRow = document.getElementById('periodRow');
+    const periodLabel = document.getElementById('periodLabel');
+    const periodValue = document.getElementById('periodValue');
+    const totalLabel = document.getElementById('totalLabel');
+    const totalValue = document.getElementById('totalValue');
+
+    if (current.lessons === 'Выходной') {
+      periodRow.style.display = 'none';
+      totalLabel.textContent = 'Статус дня';
+      totalValue.textContent = 'Выходной';
+      totalValue.className = 'timer-value muted';
+      return;
+    }
+
+    if (currentDayIndex !== todayIndex) {
+      periodRow.style.display = 'none';
+      const firstSlot = bellSchedule;
+      const lastSlot = bellSchedule[current.lessons.length - 1];
+      totalLabel.textContent = 'Время занятий';
+      totalValue.textContent = firstSlot && lastSlot ? `${firstSlot.start}–${lastSlot.end}` : '—';
+      totalValue.className = 'timer-value muted';
+      return;
+    }
+
+    const firstSlot = bellSchedule;
+    const lastSlot = bellSchedule[current.lessons.length - 1];
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const startSec = toSeconds(firstSlot.start);
+    const endSec = toSeconds(lastSlot.end);
+
+    if (nowSec < startSec) {
+      periodRow.style.display = 'none';
+      totalLabel.textContent = 'До начала 1-го урока';
+      totalValue.textContent = formatDuration(startSec - nowSec);
+      totalValue.className = 'timer-value';
+      return;
+    }
+
+    if (nowSec >= endSec) {
+      periodRow.style.display = 'none';
+      totalLabel.textContent = 'Статус';
+      totalValue.textContent = 'Уроки закончились';
+      totalValue.className = 'timer-value muted';
+      return;
+    }
+
+    // Учебное время (между началом 1-го и концом последнего урока)
+    periodRow.style.display = 'flex';
+    totalLabel.textContent = 'До конца всех уроков';
+    totalValue.textContent = formatDuration(endSec - nowSec);
+    totalValue.className = 'timer-value';
+
+    for (let i = 0; i < current.lessons.length; i++) {
+      const slot = bellSchedule[i];
+      const sStart = toSeconds(slot.start);
+      const sEnd = toSeconds(slot.end);
+
+      if (nowSec >= sStart && nowSec < sEnd) {
+        periodLabel.textContent = `До конца ${i + 1}-го урока`;
+        periodValue.textContent = formatDuration(sEnd - nowSec);
+        periodValue.className = 'timer-value';
+        return;
+      }
+
+      const nextSlot = bellSchedule[i + 1];
+      if (nextSlot && nowSec >= sEnd && nowSec < toSeconds(nextSlot.start)) {
+        periodLabel.textContent = `Перемена (до ${i + 2}-го)`;
+        periodValue.textContent = formatDuration(toSeconds(nextSlot.start) - nowSec);
+        periodValue.className = 'timer-value break';
+        return;
+      }
+    }
+  }
+
+  function renderDay() {
+    const current = schedule[currentDayIndex];
+    document.getElementById('dayName').textContent = current.day;
+
+    const activeIdx = getActiveLessonIndex(currentDayIndex);
+    lastActiveLesson = activeIdx;
+
+    const listEl = document.getElementById('lessonsList');
+    listEl.innerHTML = '';
+
+    current.lessons.forEach((subject, idx) => {
+      const slot = bellSchedule[idx];
+      const active = idx === activeIdx;
+
+      const row = document.createElement('div');
+      row.className = 'lesson' + (active ? ' active' : '');
+
+      const left = document.createElement('div');
+      left.className = 'lesson-left';
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = idx + 1;
+
+      const text = document.createElement('span');
+      text.className = 'subject';
+      text.textContent = subject;
+
+      left.appendChild(num);
+      left.appendChild(text);
+      row.appendChild(left);
+
+      if (slot && subject !== 'Выходной') {
